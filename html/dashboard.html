@@ -26,6 +26,12 @@
   </head>
   <body>
     <div class="phone" id="phone">
+      <div class="upd" id="upd" role="status" aria-live="polite" hidden>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        <p id="updTxt">Uma nova versão do FinControl está disponível.</p>
+        <button class="updBtn" id="updBtn">Atualizar</button>
+        <button class="updX" id="updX" aria-label="Fechar aviso de atualização">✕</button>
+      </div>
       <div class="status" aria-hidden="true">
         <span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span>
       </div>
@@ -485,6 +491,7 @@
               ></button>
             </div>
           </section>
+          <p class="note" id="appVer" style="margin: 0 0 12px">Versão do app: protótipo</p>
           <section class="card" aria-labelledby="pi-t" id="installCard">
             <h2 id="pi-t">Instalar o aplicativo</h2>
             <p class="note" style="text-align: left; margin: 0 0 12px" id="installTxt">

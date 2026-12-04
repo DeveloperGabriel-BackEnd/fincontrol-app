@@ -1813,10 +1813,63 @@
           toast(outcome === "accepted" ? "FinControl instalado" : "Instalação cancelada");
         };
         addEventListener("appinstalled", () => ($("installCard").hidden = true));
+        /* ---------- atualização remota: aviso "Nova versão disponível" ---------- */
+        // Pergunta a versão a um service worker (resposta por MessageChannel).
+        const versaoDe = (sw) =>
+          new Promise((ok) => {
+            if (!sw) return ok(null);
+            const ch = new MessageChannel();
+            ch.port1.onmessage = (e) => ok(e.data);
+            sw.postMessage("VERSAO", [ch.port2]);
+            setTimeout(() => ok(null), 2000);
+          });
+        let swNovo = null;
+        async function avisarAtualizacao(sw) {
+          swNovo = sw;
+          const info = await versaoDe(sw);
+          $("updTxt").textContent = info
+            ? `Versão ${info.versao} disponível. ${info.novidades}`
+            : "Uma nova versão do FinControl está disponível.";
+          $("upd").hidden = false;
+        }
+        $("updBtn").onclick = () => {
+          if (!swNovo) return location.reload();
+          $("updBtn").disabled = true;
+          $("updBtn").textContent = "Atualizando…";
+          swNovo.postMessage("ATUALIZAR");
+          setTimeout(() => location.reload(), 4000); // garantia, se o navegador não avisar a troca
+        };
+        $("updX").onclick = () => ($("upd").hidden = true);
+
         // Service worker: só em HTTPS/localhost e fora do app das lojas.
-        if ("serviceWorker" in navigator && isSecureContext && !window.Capacitor)
+        if ("serviceWorker" in navigator && isSecureContext && !window.Capacitor) {
+          const tinhaControle = !!navigator.serviceWorker.controller;
+          let recarregando = false;
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            // primeira instalação não recarrega; troca de versão sim
+            if (!tinhaControle || recarregando) return;
+            recarregando = true;
+            location.reload();
+          });
           navigator.serviceWorker
             .register("../sw.js", { scope: "../" })
+            .then((reg) => {
+              navigator.serviceWorker.ready
+                .then((r) => versaoDe(r.active))
+                .then((i) => i && ($("appVer").textContent = `Versão do app: ${i.versao}`));
+              if (reg.waiting && navigator.serviceWorker.controller) avisarAtualizacao(reg.waiting);
+              reg.addEventListener("updatefound", () => {
+                const sw = reg.installing;
+                sw?.addEventListener("statechange", () => {
+                  if (sw.state === "installed" && navigator.serviceWorker.controller) avisarAtualizacao(sw);
+                });
+              });
+              // procura versão nova ao voltar para o app e a cada 30 min com ele aberto
+              const checar = () => reg.update().catch(() => {});
+              document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && checar());
+              setInterval(checar, 30 * 60 * 1000);
+            })
             .catch(() => {}); // ex.: dentro do artifact, onde é bloqueado
+        }
       }
     
