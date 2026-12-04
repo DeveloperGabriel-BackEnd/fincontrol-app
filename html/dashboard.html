@@ -49,6 +49,11 @@
               id="bell"
               aria-label="Abrir central de segurança e alertas"
             ></button>
+            <button
+              class="ib"
+              id="gear"
+              aria-label="Abrir configurações do app"
+            ></button>
           </header>
           <div class="badges" id="badges"></div>
 
@@ -269,33 +274,13 @@
               ></button>
             </div>
           </section>
-          <section class="card" aria-labelledby="sn-t">
-            <h2 id="sn-t">Notificações</h2>
-            <div class="set">
-              <div class="t">
-                <b id="l-nv">Ocultar valores na tela bloqueada</b
-                ><small>Ex.: "Você atingiu 80% do limite semanal"</small>
-              </div>
-              <button
-                class="sw"
-                role="switch"
-                data-k="prefs.notifOcultas"
-                aria-labelledby="l-nv"
-              ></button>
-            </div>
-            <div class="set">
-              <div class="t">
-                <b id="l-al">Alertas de limite</b
-                ><small>Avisos em 50%, 80% e 100%</small>
-              </div>
-              <button
-                class="sw"
-                role="switch"
-                data-k="prefs.alertas"
-                aria-labelledby="l-al"
-              ></button>
-            </div>
-          </section>
+          
+          <button class="card golink" id="goCfgSeg">
+            <span class="gi" id="gIc2"></span>
+            <span class="t"><b>Notificações</b
+              ><small>Alertas de limite e valores na tela bloqueada (RF25)</small></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>
           <section class="card" aria-labelledby="sd-t">
             <h2 id="sd-t">Dispositivos conectados</h2>
             <div id="devs"></div>
@@ -439,16 +424,33 @@
               <button class="save" type="submit">Salvar alterações</button>
             </section>
           </form>
-          <section class="card" aria-labelledby="pa-t">
-            <h2 id="pa-t">Acessibilidade</h2>
+          <button class="card golink" id="goCfgPerf">
+            <span class="gi" id="gIc1"></span>
+            <span class="t"><b>Configurações do app</b
+              ><small>Aparência, acessibilidade, notificações e versão</small></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>
+          <button
+            class="btn2 full danger"
+            id="logout"
+            style="margin-bottom: 8px"
+          >
+            <span id="outIc"></span>Sair da conta
+          </button>
+        </section>
+
+        <!-- ============ CONFIGURAÇÕES ============ -->
+        <section class="view" id="v-config" aria-labelledby="h-cfg" hidden>
+          <div class="vh">
+            <button class="ib" id="backCfg" aria-label="Voltar"></button>
+            <h1 id="h-cfg" tabindex="-1">Configurações</h1>
+          </div>
+
+          <section class="card" aria-labelledby="ca-t">
+            <h2 id="ca-t">Aparência e acessibilidade</h2>
             <div class="fld">
               <span id="lFs">Tamanho do texto</span>
-              <div
-                class="seg"
-                role="radiogroup"
-                aria-labelledby="lFs"
-                id="fsSeg"
-              >
+              <div class="seg" role="radiogroup" aria-labelledby="lFs" id="fsSeg">
                 <button role="radio" data-v="1">Padrão</button
                 ><button role="radio" data-v="1.12">Grande</button
                 ><button role="radio" data-v="1.25">Maior</button>
@@ -459,53 +461,109 @@
                 <b id="l-hc">Alto contraste</b
                 ><small>Textos e bordas mais fortes, sem desfoque</small>
               </div>
-              <button
-                class="sw"
-                role="switch"
-                data-k="prefs.contraste"
-                aria-labelledby="l-hc"
-              ></button>
+              <button class="sw" role="switch" data-k="prefs.contraste" aria-labelledby="l-hc"></button>
             </div>
             <div class="set">
               <div class="t">
                 <b id="l-rm">Reduzir movimento</b
                 ><small>Desliga animações e o efeito de contagem</small>
               </div>
-              <button
-                class="sw"
-                role="switch"
-                data-k="prefs.movimento"
-                aria-labelledby="l-rm"
-              ></button>
+              <button class="sw" role="switch" data-k="prefs.movimento" aria-labelledby="l-rm"></button>
             </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-hp">Vibrar ao confirmar</b
+                ><small>Toque curto ao salvar e nos alertas de limite</small>
+              </div>
+              <button class="sw" role="switch" data-k="prefs.haptico" aria-labelledby="l-hp"></button>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="cp-t">
+            <h2 id="cp-t">Privacidade na tela</h2>
             <div class="set">
               <div class="t">
                 <b id="l-pv">Abrir com Modo Privacidade</b
                 ><small>Valores começam ocultos (R$ ••••)</small>
               </div>
-              <button
-                class="sw"
-                role="switch"
-                data-k="prefs.privInicio"
-                aria-labelledby="l-pv"
-              ></button>
+              <button class="sw" role="switch" data-k="prefs.privInicio" aria-labelledby="l-pv"></button>
             </div>
           </section>
-          <p class="note" id="appVer" style="margin: 0 0 12px">Versão do app: protótipo</p>
-          <section class="card" aria-labelledby="pi-t" id="installCard">
-            <h2 id="pi-t">Instalar o aplicativo</h2>
-            <p class="note" style="text-align: left; margin: 0 0 12px" id="installTxt">
-              Instale o FinControl na tela inicial para abrir em tela cheia, como um app.
-            </p>
-            <button class="save" id="installBtn" hidden>Instalar FinControl</button>
+
+          <section class="card" aria-labelledby="sn-t">
+            <h2 id="sn-t">Notificações <span>RF22–RF25</span></h2>
+            <div class="set">
+              <div class="t">
+                <b id="l-al">Alertas de limite</b
+                ><small>Avisa quando o gasto chega perto do limite</small>
+              </div>
+              <button class="sw" role="switch" data-k="prefs.alertas" aria-labelledby="l-al"></button>
+            </div>
+            <div class="fld" id="limBox">
+              <span id="lLim">Avisar ao atingir</span>
+              <div class="seg" role="group" aria-labelledby="lLim" id="limSeg">
+                <button type="button" aria-pressed="false" data-p="50">50%</button
+                ><button type="button" aria-pressed="false" data-p="80">80%</button
+                ><button type="button" aria-pressed="false" data-p="100">100%</button>
+              </div>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-lb">Lembrete diário</b
+                ><small>Lembra de registrar os gastos do dia (RF23)</small>
+              </div>
+              <button class="sw" role="switch" data-k="prefs.lembrete" aria-labelledby="l-lb"></button>
+            </div>
+            <div class="set" id="horaBox">
+              <div class="t">
+                <label for="horaSel"><b>Horário do lembrete</b></label>
+              </div>
+              <select class="inp" id="horaSel" style="width: 120px"></select>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-cv">Contas a vencer</b
+                ><small>Aviso 1 dia antes de cada despesa fixa</small>
+              </div>
+              <button class="sw" role="switch" data-k="prefs.contasVencer" aria-labelledby="l-cv"></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-nv">Ocultar valores na tela bloqueada</b
+                ><small>Notificações sem R$ quando o celular está bloqueado</small>
+              </div>
+              <button class="sw" role="switch" data-k="prefs.notifOcultas" aria-labelledby="l-nv"></button>
+            </div>
+            <p class="lbl" id="pvT">Prévia na tela bloqueada</p>
+            <div class="npv" aria-labelledby="pvT" role="group">
+              <span class="npvI" id="npvI"></span>
+              <div><b>FinControl · agora</b><p id="npvTxt"></p></div>
+            </div>
           </section>
-          <button
-            class="btn2 full danger"
-            id="logout"
-            style="margin-bottom: 8px"
-          >
-            <span id="outIc"></span>Sair da conta
-          </button>
+
+          <section class="card" aria-labelledby="cs-t">
+            <h2 id="cs-t">Sobre o app</h2>
+            <div class="set">
+              <div class="t">
+                <b>Versão</b><small id="appVer">protótipo</small>
+              </div>
+              <button class="btn2" id="chkUpd">Procurar atualização</button>
+            </div>
+            <div class="set" id="installCard">
+              <div class="t">
+                <b>Instalar o aplicativo</b
+                ><small id="installTxt">Instale o FinControl na tela inicial para abrir em tela cheia, como um app.</small>
+                <button class="save" id="installBtn" style="margin-top: 10px" hidden>Instalar FinControl</button>
+              </div>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b>Configurações deste aparelho</b
+                ><small>Ficam salvas só neste celular. Nenhum valor financeiro é guardado aqui.</small>
+              </div>
+            </div>
+            <button class="btn2 full" id="resetCfg">Restaurar configurações padrão</button>
+          </section>
         </section>
       </main>
 

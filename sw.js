@@ -5,8 +5,8 @@
    2. Publique (publicar/atualizar-pasta.sh + git push).
    Os apps instalados detectam a nova versão, baixam tudo em segundo plano e mostram
    o aviso "Nova versão disponível". A troca só acontece quando o usuário toca em Atualizar. */
-const VERSAO = "1.1.0";
-const NOVIDADES = "Agora o app avisa quando houver uma nova versão.";
+const VERSAO = "1.2.0";
+const NOVIDADES = "Nova tela de Configurações (engrenagem no topo do Início).";
 const CACHE = "fincontrol-" + VERSAO;
 const APP = [
   "./",

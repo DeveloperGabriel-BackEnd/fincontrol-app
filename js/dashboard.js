@@ -14,6 +14,7 @@
           plus: '<path d="M12 5v14M5 12h14"/>',
           x: '<path d="M18 6 6 18M6 6l12 12"/>',
           back: '<path d="m15 18-6-6 6-6"/>',
+          gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
           minus: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
           inc: '<path d="M12 19V5M5 12l7-7 7 7"/>',
           transf: '<path d="m17 3 4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/>',
@@ -133,6 +134,11 @@
             contraste: false,
             movimento: false,
             fonte: 1,
+            haptico: false,
+            lembrete: false,
+            lembreteHora: "20:00",
+            contasVencer: true,
+            limiares: [80, 100],
           },
           seg: { twofa: true, bio: true, captura: true, bloqueio: 2 },
           devices: [
@@ -806,6 +812,81 @@
             );
         }
 
+        /* ---------- CONFIGURAÇÕES (salvas neste aparelho) ---------- */
+        const CFG_KEY = "fincontrol.config.v1";
+        const CFG_CAMPOS = [
+          "privInicio", "notifOcultas", "alertas", "contraste", "movimento",
+          "fonte", "haptico", "lembrete", "lembreteHora", "contasVencer", "limiares",
+        ];
+        const CFG_PADRAO = JSON.parse(
+          JSON.stringify(Object.fromEntries(CFG_CAMPOS.map((k) => [k, S.prefs[k]]))),
+        );
+        const cfgValido = (k, v) =>
+          k === "fonte"
+            ? [1, 1.12, 1.25].includes(v)
+            : k === "lembreteHora"
+              ? /^([01]\d|2[0-3]):00$/.test(v)
+              : k === "limiares"
+                ? Array.isArray(v) && v.length > 0 && v.every((n) => [50, 80, 100].includes(n))
+                : typeof v === "boolean";
+        function carregarCfg() {
+          try {
+            const salvo = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+            CFG_CAMPOS.forEach((k) => {
+              if (k in salvo && cfgValido(k, salvo[k])) S.prefs[k] = salvo[k];
+            });
+          } catch {} // armazenamento indisponível ou dado corrompido: usa o padrão
+        }
+        function salvarCfg() {
+          try {
+            localStorage.setItem(
+              CFG_KEY,
+              JSON.stringify(Object.fromEntries(CFG_CAMPOS.map((k) => [k, S.prefs[k]]))),
+            );
+          } catch {}
+        }
+        const vibrar = (ms = 15) =>
+          S.prefs.haptico && navigator.vibrate && navigator.vibrate(ms);
+        const PERIODO = { dia: "diário", semana: "semanal", mes: "mensal" };
+        // Alerta quando um gasto faz o uso passar de um dos percentuais escolhidos (RF22).
+        function alertaLimite(antes, depois) {
+          if (!S.prefs.alertas) return null;
+          let pior = null;
+          ["dia", "semana", "mes"].forEach((k) =>
+            S.prefs.limiares.forEach((t) => {
+              if (antes[k].pct < t / 100 && depois[k].pct >= t / 100 && (!pior || t > pior.t))
+                pior = { k, t };
+            }),
+          );
+          if (!pior) return null;
+          return pior.t >= 100
+            ? `Alerta: limite ${PERIODO[pior.k]} atingido`
+            : `Alerta: você usou ${pior.t}% do limite ${PERIODO[pior.k]}`;
+        }
+        function fillCfg() {
+          setRadio($("fsSeg"), String(S.prefs.fonte));
+          $("limSeg")
+            .querySelectorAll("button")
+            .forEach((b) => {
+              b.setAttribute("aria-pressed", S.prefs.limiares.includes(+b.dataset.p));
+              b.disabled = !S.prefs.alertas;
+            });
+          $("limBox").classList.toggle("cfgOff", !S.prefs.alertas);
+          $("horaSel").innerHTML = Array.from({ length: 17 }, (_, i) => {
+            const h = String(i + 7).padStart(2, "0") + ":00";
+            return `<option${h === S.prefs.lembreteHora ? " selected" : ""}>${h}</option>`;
+          }).join("");
+          $("horaSel").disabled = !S.prefs.lembrete;
+          $("horaBox").classList.toggle("cfgOff", !S.prefs.lembrete);
+          // prévia de como a notificação aparece na tela bloqueada (RF25)
+          const pct = Math.round((L?.semana.pct || 0) * 100);
+          $("npvTxt").textContent = !S.prefs.alertas
+            ? "Alertas de limite desligados: nenhuma notificação de limite."
+            : S.prefs.notifOcultas
+              ? `Você usou ${pct}% do limite semanal. Abra o app para ver os valores.`
+              : `Você usou ${pct}% do limite semanal: restam ${S.prefs.priv ? "R$ ••••" : brl(L.semana.restante)}.`;
+        }
+
         /* ---------- PERFIL ---------- */
         function fillPerfil() {
           const p = S.perfil;
@@ -825,7 +906,6 @@
           $("fFix").innerHTML = "";
           p.fixas.forEach((f) => addFixRow(f.d, brl(f.v).replace("R$ ", "")));
           ["eNome", "eRenda", "eFix"].forEach((id) => ($(id).textContent = ""));
-          setRadio($("fsSeg"), String(S.prefs.fonte));
         }
         function addFixRow(d = "", v = "") {
           const n = $("fFix").children.length + 1,
@@ -875,8 +955,13 @@
           "orcamento",
           "seguranca",
           "perfil",
+          "config",
         ];
+        let viewAtual = "inicio",
+          voltarPara = "inicio";
         function show(v, focus = true) {
+          if (v === "config" && viewAtual !== "config") voltarPara = viewAtual;
+          viewAtual = v;
           VIEWS.forEach((x) => ($("v-" + x).hidden = x !== v));
           document
             .querySelectorAll(".tab")
@@ -892,6 +977,7 @@
           }
           if (v === "orcamento") loadOrc();
           if (v === "perfil") fillPerfil();
+          if (v === "config") fillCfg();
           if (focus)
             $("v-" + v)
               .querySelector("h1")
@@ -903,6 +989,7 @@
               orcamento: "Orçamento",
               seguranca: "Segurança",
               perfil: "Meu perfil",
+              config: "Configurações",
             }[v] + " · FinControl";
         }
         $("tabs").innerHTML = [
@@ -924,6 +1011,15 @@
         $("ava").onclick = () => show("perfil");
         $("back").onclick = () => show("inicio");
         $("bell").onclick = () => show("seguranca");
+        $("gear").onclick = () => show("config");
+        $("goCfgPerf").onclick = () => show("config");
+        $("goCfgSeg").onclick = () => {
+          show("config", false);
+          $("sn-t").scrollIntoView({ block: "start" });
+          $("sn-t").setAttribute("tabindex", "-1");
+          $("sn-t").focus({ preventScroll: true });
+        };
+        $("backCfg").onclick = () => show(voltarPara);
         $("goFix").onclick = () => {
           show("perfil");
           setTimeout(() => $("fFix").querySelector("input")?.focus(), 50);
@@ -932,6 +1028,10 @@
         /* ícones estáticos */
         $("bell").innerHTML = ic("bell");
         $("back").innerHTML = ic("back");
+        $("backCfg").innerHTML = ic("back");
+        $("gear").innerHTML = ic("gear");
+        $("gIc1").innerHTML = ic("gear");
+        $("gIc2").innerHTML = ic("bell");
         $("tSwap").innerHTML = ic("swap");
         $("ra1").innerHTML = ic("minus");
         $("ra2").innerHTML = ic("inc");
@@ -1025,7 +1125,7 @@
           openDlg = el;
           el.hidden = false;
           requestAnimationFrame(() =>
-            requestAnimationFrame(() => el.classList.add("on")),
+            requestAnimationFrame(() => openDlg === el && el.classList.add("on")),
           );
           scrim.classList.add("on");
           setInert(true);
@@ -1269,6 +1369,7 @@
           if (semSaldo) return fieldErr($("gV"), $("gErr"), semSaldo);
           fieldErr($("gV"), $("gErr"));
           origemPagamento(pay).debitar(c);
+          const antes = L;
           add({
             dt: HOJE,
             cat: radioVal($("gCat"), "k"),
@@ -1278,8 +1379,11 @@
           });
           closeDialog();
           render();
+          const alerta = alertaLimite(antes, L);
+          vibrar(alerta ? [40, 60, 40] : 15);
           toast(
-            `Gasto de ${S.prefs.priv ? "R$ ••••" : brl(c)} salvo · limites recalculados`,
+            `Gasto de ${S.prefs.priv ? "R$ ••••" : brl(c)} salvo · ` +
+              (alerta || "limites recalculados"),
           );
         };
 
@@ -1374,6 +1478,7 @@
           });
           closeDialog();
           render();
+          vibrar();
           toast(
             `Receita de ${S.prefs.priv ? "R$ ••••" : brl(c)} registrada` +
               (rt !== "salario" &&
@@ -1463,6 +1568,7 @@
           });
           closeDialog();
           render();
+          vibrar();
           toast(
             `Transferência de ${S.prefs.priv ? "R$ ••••" : brl(c)} concluída`,
           );
@@ -1587,6 +1693,11 @@
                 if (k.startsWith("prefs.c") || k === "prefs.movimento")
                   applyA11y();
                 render();
+                if (k.startsWith("prefs.")) {
+                  salvarCfg();
+                  fillCfg();
+                  if (k === "prefs.haptico" && v) vibrar(30);
+                }
               };
               if (k === "seg.twofa" && !v)
                 return reauth(
@@ -1697,10 +1808,78 @@
         radioGroup($("fFreq"));
         radioGroup($("fsSeg"), (b) => {
           S.prefs.fonte = +b.dataset.v;
+          salvarCfg();
           applyA11y();
           drawLine();
           toast("Tamanho do texto: " + b.textContent);
         });
+        /* ---------- eventos: Configurações ---------- */
+        $("limSeg").addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-p]");
+          if (!b) return;
+          const p = +b.dataset.p,
+            tem = S.prefs.limiares.includes(p);
+          if (tem && S.prefs.limiares.length === 1)
+            return toast("Escolha pelo menos um percentual, ou desligue os alertas.");
+          S.prefs.limiares = tem
+            ? S.prefs.limiares.filter((x) => x !== p)
+            : [...S.prefs.limiares, p].sort((x, y) => x - y);
+          salvarCfg();
+          fillCfg();
+          toast("Avisos em " + S.prefs.limiares.map((x) => x + "%").join(", "));
+        });
+        $("horaSel").onchange = (e) => {
+          S.prefs.lembreteHora = e.target.value;
+          salvarCfg();
+          toast("Lembrete diário às " + e.target.value);
+        };
+        $("chkUpd").onclick = async () => {
+          if (!swReg)
+            return toast("A busca por atualização funciona no app publicado (HTTPS).");
+          const b = $("chkUpd");
+          b.disabled = true;
+          b.textContent = "Procurando…";
+          let falhou = false;
+          try {
+            await swReg.update();
+          } catch {
+            falhou = true;
+          }
+          await new Promise((r) => setTimeout(r, 1200));
+          b.disabled = false;
+          b.textContent = "Procurar atualização";
+          if (falhou) return toast("Não foi possível verificar agora. Confira a internet.");
+          if (swReg.waiting) {
+            avisarAtualizacao(swReg.waiting);
+            return toast("Nova versão encontrada");
+          }
+          toast(
+            swReg.installing
+              ? "Nova versão encontrada. Baixando…"
+              : "Você já está na versão mais recente",
+          );
+        };
+        $("resetCfg").onclick = () =>
+          ask(
+            {
+              title: "Restaurar configurações?",
+              text: "Aparência, acessibilidade e notificações voltam ao padrão. Seus dados, lançamentos e consentimentos não mudam.",
+              ok: "Restaurar",
+            },
+            () => {
+              Object.assign(S.prefs, JSON.parse(JSON.stringify(CFG_PADRAO)));
+              try {
+                localStorage.removeItem(CFG_KEY);
+              } catch {}
+              applyA11y();
+              render();
+              fillCfg();
+              drawLine();
+              toast("Configurações restauradas");
+              $("h-cfg").focus();
+            },
+          );
+
         $("addFix").onclick = () => addFixRow().children[0].focus();
         $("perfForm").onsubmit = (e) => {
           e.preventDefault();
@@ -1774,6 +1953,7 @@
           );
 
         /* ---------- início ---------- */
+        carregarCfg();
         S.prefs.priv = S.prefs.privInicio;
         setEye();
         applyA11y();
@@ -1823,7 +2003,8 @@
             sw.postMessage("VERSAO", [ch.port2]);
             setTimeout(() => ok(null), 2000);
           });
-        let swNovo = null;
+        let swNovo = null,
+          swReg = null;
         async function avisarAtualizacao(sw) {
           swNovo = sw;
           const info = await versaoDe(sw);
@@ -1856,7 +2037,8 @@
             .then((reg) => {
               navigator.serviceWorker.ready
                 .then((r) => versaoDe(r.active))
-                .then((i) => i && ($("appVer").textContent = `Versão do app: ${i.versao}`));
+                .then((i) => i && ($("appVer").textContent = i.versao));
+              swReg = reg;
               if (reg.waiting && navigator.serviceWorker.controller) avisarAtualizacao(reg.waiting);
               reg.addEventListener("updatefound", () => {
                 const sw = reg.installing;
