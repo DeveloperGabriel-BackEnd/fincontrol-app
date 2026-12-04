@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0E1A" />
+    <meta name="description" content="Instale o FinControl no seu celular." />
+    <title>Instalar FinControl</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; --bg: #0A0E1A; --ink: #E8ECF5; --muted: #9BA3B7; --line: rgba(255,255,255,.12); --cy: #00E5FF; }
+      * { box-sizing: border-box; min-width: 0; }
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100vh; background: var(--bg) radial-gradient(ellipse at 30% 0%, #1b2552 0%, var(--bg) 60%); color: var(--ink);
+        font: 16px/1.55 Inter, system-ui, sans-serif; padding: max(32px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+      main { max-width: 440px; margin: 0 auto; text-align: center; }
+      .icon { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 0 40px rgba(0,229,255,.3); }
+      h1 { font: 700 34px/1.1 "Space Grotesk", system-ui, sans-serif; margin: 18px 0 6px; }
+      p { color: var(--muted); margin: 0 0 20px; }
+      .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; width: 100%; border-radius: 16px; border: 1px solid var(--line);
+        background: rgba(255,255,255,.06); color: var(--ink); font: 600 16px Inter, system-ui, sans-serif; text-decoration: none; margin-bottom: 10px; cursor: pointer; }
+      .btn.main { background: linear-gradient(135deg, #00E5FF, #7C4DFF); color: #0A0E1A; border: 0; font-family: "Space Grotesk", system-ui, sans-serif; font-size: 17px; }
+      .btn[aria-disabled=true] { opacity: .55; cursor: default; }
+      .btn small { font-weight: 500; color: var(--muted); }
+      .btn:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
+      .box { text-align: left; border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; margin: 18px 0; background: rgba(255,255,255,.04); }
+      .box h2 { font: 600 17px "Space Grotesk", system-ui, sans-serif; margin: 0 0 8px; }
+      ol { margin: 0; padding-left: 20px; color: var(--ink); } li { margin: 4px 0; }
+      #qr { background: #fff; border-radius: 16px; padding: 12px; width: 196px; height: 196px; margin: 0 auto 8px; display: grid; place-items: center; }
+      #qr img, #qr svg { width: 100%; height: 100%; }
+      .note { font-size: 13px; color: var(--muted); }
+      code { overflow-wrap: anywhere; color: var(--cy); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="icon" src="icons/icon-512.png" alt="Ícone do FinControl" width="120" height="120" />
+      <h1>FinControl</h1>
+      <p>Registre seu salário e saiba quanto ainda pode gastar hoje, na semana e no mês.</p>
+
+      <button class="btn main" id="install" hidden>Instalar agora</button>
+      <a class="btn main" id="open" href="html/dashboard.html">Abrir o app</a>
+      <a class="btn" id="play" aria-disabled="true">Google Play <small>em breve</small></a>
+      <a class="btn" id="ios" aria-disabled="true">App Store <small>em breve</small></a>
+      <a class="btn" id="apk" aria-disabled="true" hidden>Baixar APK de teste (Android)</a>
+
+      <section class="box" id="howAndroid">
+        <h2>Android (Chrome)</h2>
+        <ol><li>Abra este link no Chrome.</li><li>Toque em <b>Instalar agora</b>, ou no menu ⋮ &gt; <b>Instalar app</b>.</li><li>O ícone aparece na tela inicial.</li></ol>
+      </section>
+      <section class="box" id="howIos">
+        <h2>iPhone (Safari)</h2>
+        <ol><li>Abra este link no Safari.</li><li>Toque em <b>Compartilhar</b> (quadrado com seta).</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol>
+      </section>
+      <section class="box" id="qrBox" style="text-align:center">
+        <h2>Está no computador?</h2>
+        <div id="qr" role="img" aria-label="QR code com o link desta página"></div>
+        <p class="note">Aponte a câmera do celular para o código, ou abra <code id="url"></code></p>
+      </section>
+      <p class="note">Protótipo com dados fictícios. Nenhum dado sai do seu aparelho.</p>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script>
+      {
+        /* Preencha quando o app estiver publicado nas lojas (veja docs/PUBLICACAO-MOBILE.md). */
+        const LINKS = { play: "", appstore: "", apk: "" };
+
+        const $ = (id) => document.getElementById(id);
+        const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), android = /android/i.test(ua);
+        const ativa = (el, href, txt) => { el.href = href; el.removeAttribute("aria-disabled"); el.hidden = false; el.textContent = txt; el.rel = "noopener"; };
+        if (LINKS.play) ativa($("play"), LINKS.play, "Baixar na Google Play");
+        if (LINKS.appstore) ativa($("ios"), LINKS.appstore, "Baixar na App Store");
+        if (LINKS.apk) ativa($("apk"), LINKS.apk, "Baixar APK de teste (Android)");
+        if (ios) $("howAndroid").hidden = true;
+        if (android) $("howIos").hidden = true;
+        if (ios || android) $("qrBox").hidden = true;
+
+        const url = location.href.split("#")[0];
+        $("url").textContent = url;
+        try {
+          const q = qrcode(0, "M"); q.addData(url); q.make();
+          $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+        } catch { $("qr").hidden = true; }
+
+        let evt = null;
+        addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); evt = e; $("install").hidden = false; });
+        $("install").onclick = async () => { if (!evt) return; evt.prompt(); await evt.userChoice; evt = null; $("install").hidden = true; };
+
+        if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+      }
+    </script>
+  </body>
+</html>

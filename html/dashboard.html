@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>FinControl Dashboard</title>
+    <!-- App instalável (PWA) e ícones -->
+    <meta name="description" content="Controle de salário e limites de gasto diários, semanais e mensais." />
+    <meta name="theme-color" content="#0A0E1A" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FinControl" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="icon" href="../icons/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/dashboard.css">
+  </head>
+  <body>
+    <div class="phone" id="phone">
+      <div class="status" aria-hidden="true">
+        <span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span>
+      </div>
+      <main class="scroll" id="main">
+        <!-- ============ INÍCIO ============ -->
+        <section class="view" id="v-inicio" aria-labelledby="h-inicio">
+          <header class="top">
+            <button class="ava" id="ava" aria-label="Abrir meu perfil"></button>
+            <h1 class="hi" id="h-inicio" tabindex="-1">
+              <small id="greet">Olá,</small><span id="nomeTop"></span>
+            </h1>
+            <button class="ib" id="eye" aria-pressed="false"></button>
+            <button
+              class="ib"
+              id="bell"
+              aria-label="Abrir central de segurança e alertas"
+            ></button>
+          </header>
+          <div class="badges" id="badges"></div>
+
+          <section class="card hero" aria-labelledby="hero-t">
+            <h2 class="sr" id="hero-t">Disponível hoje</h2>
+            <p aria-hidden="true">Você ainda pode gastar hoje</p>
+            <div class="big money-hero" id="hero" aria-hidden="true">
+              R$ 0,00
+            </div>
+            <p class="sr" id="hero-sr"></p>
+            <p id="hero-of"></p>
+            <div class="sub">
+              <div>Ciclo<b id="ciclo"></b></div>
+              <div>Próximo pagamento<b id="prox"></b></div>
+            </div>
+          </section>
+
+          <div class="insight" id="insight"></div>
+
+          <section class="card" aria-labelledby="g-t">
+            <h2 id="g-t">
+              Limites por período <span>diário, semanal e mensal</span>
+            </h2>
+            <div class="gwrap">
+              <svg
+                class="gauge"
+                viewBox="0 0 200 200"
+                id="gauge"
+                role="img"
+              ></svg>
+              <div class="leg" id="leg"></div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="d-t">
+            <h2 id="d-t">Distribuição do orçamento <span id="d-mod"></span></h2>
+            <div class="dwrap">
+              <svg
+                class="donut"
+                viewBox="0 0 120 120"
+                id="donut"
+                aria-hidden="true"
+              ></svg>
+              <div id="dleg"></div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="l-t">
+            <h2 id="l-t">Gastos dos últimos 7 dias <span id="l-sum"></span></h2>
+            <div class="fig" id="fig" aria-hidden="true">
+              <svg id="line"></svg>
+              <div class="tip" id="tip"></div>
+            </div>
+            <p class="lkey" aria-hidden="true">
+              <i></i>Limite diário atual <span id="l-lim"></span>
+            </p>
+            <div class="sr"><table id="l-table"></table></div>
+          </section>
+
+          <section class="card" aria-labelledby="t-t">
+            <h2 id="t-t">Últimos lançamentos <span id="t-n"></span></h2>
+            <div id="txs" role="list"></div>
+          </section>
+          <p class="note">
+            Protótipo com dados fictícios · valores em centavos inteiros (RNF03)
+          </p>
+        </section>
+
+        <!-- ============ RELATÓRIOS ============ -->
+        <section class="view" id="v-relatorios" aria-labelledby="h-rel" hidden>
+          <div class="vh"><h1 id="h-rel" tabindex="-1">Relatórios</h1></div>
+          <div
+            class="seg"
+            role="radiogroup"
+            aria-label="Período do relatório"
+            id="relPer"
+            style="margin-bottom: 14px"
+          >
+            <button role="radio" aria-checked="true" data-p="7">
+              Últimos 7 dias
+            </button>
+            <button role="radio" aria-checked="false" data-p="ciclo">
+              Ciclo atual
+            </button>
+          </div>
+          <div class="kpis" id="relKpi"></div>
+          <section class="card" aria-labelledby="rc-t">
+            <h2 id="rc-t">Gastos por categoria</h2>
+            <div id="relCat"></div>
+          </section>
+          <section class="card" aria-labelledby="rp-t">
+            <h2 id="rp-t">
+              Planejado x realizado <span>por semana do ciclo</span>
+            </h2>
+            <div id="relWk"></div>
+            <p class="lkey">
+              <i
+                style="
+                  border-top: 7px solid #5c6680;
+                  width: 14px;
+                  border-radius: 4px;
+                "
+              ></i
+              >Planejado
+              <i
+                style="
+                  border-top: 7px solid var(--primary);
+                  width: 14px;
+                  border-radius: 4px;
+                  margin-left: 10px;
+                "
+              ></i
+              >Realizado
+            </p>
+          </section>
+          <section class="card" aria-labelledby="rx-t">
+            <h2 id="rx-t">Exportar</h2>
+            <p class="note" style="text-align: left; margin: 0 0 12px">
+              CSV com os lançamentos do período. PDF protegido por senha chega
+              na v2 (RF28).
+            </p>
+            <button class="btn2 full" id="csv">
+              <span id="csvIc"></span>Copiar CSV do período
+            </button>
+          </section>
+        </section>
+
+        <!-- ============ ORÇAMENTO ============ -->
+        <section class="view" id="v-orcamento" aria-labelledby="h-orc" hidden>
+          <div class="vh"><h1 id="h-orc" tabindex="-1">Orçamento</h1></div>
+          <section class="card" aria-labelledby="om-t">
+            <h2 id="om-t">Modelo de distribuição</h2>
+            <div
+              class="chips"
+              role="radiogroup"
+              aria-labelledby="om-t"
+              id="presets"
+            ></div>
+            <div class="dwrap" style="margin-bottom: 6px">
+              <svg
+                class="donut"
+                viewBox="0 0 120 120"
+                id="donut2"
+                aria-hidden="true"
+              ></svg>
+              <div id="sliders"></div>
+            </div>
+            <div class="sum" id="sum" role="status"></div>
+            <div class="prev" id="orcPrev"></div>
+            <button class="save" id="orcApply">Aplicar orçamento</button>
+          </section>
+          <section class="card" aria-labelledby="of-t">
+            <h2 id="of-t">Despesas fixas do ciclo <span>RN02</span></h2>
+            <div id="orcFix"></div>
+            <button class="btn2 full" id="goFix" style="margin-top: 8px">
+              Editar despesas fixas no Perfil
+            </button>
+          </section>
+        </section>
+
+        <!-- ============ SEGURANÇA ============ -->
+        <section class="view" id="v-seguranca" aria-labelledby="h-seg" hidden>
+          <div class="vh">
+            <h1 id="h-seg" tabindex="-1">Segurança e privacidade</h1>
+          </div>
+          <section class="card" aria-labelledby="ss-t">
+            <h2 id="ss-t">Status da proteção <span id="segScore"></span></h2>
+            <div id="segChecks"></div>
+          </section>
+          <section class="card" aria-labelledby="sa-t">
+            <h2 id="sa-t">Acesso</h2>
+            <div class="set">
+              <div class="t">
+                <b id="l-2fa">Autenticação em dois fatores</b
+                ><small>App autenticador (TOTP) com códigos de backup</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="seg.twofa"
+                aria-labelledby="l-2fa"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-bio">Desbloqueio por biometria</b
+                ><small>Face ID / impressão digital ou PIN de 6 dígitos</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="seg.bio"
+                aria-labelledby="l-bio"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <label for="lockSel"><b>Bloqueio automático</b></label
+                ><small>Após o app ir para segundo plano</small>
+              </div>
+              <select class="inp" id="lockSel" style="width: 120px">
+                <option value="0">Imediato</option>
+                <option value="1">1 minuto</option>
+                <option value="2">2 minutos</option>
+                <option value="5">5 minutos</option>
+              </select>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-cap">Bloquear capturas de tela</b
+                ><small>Em telas com valores (SEG22)</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="seg.captura"
+                aria-labelledby="l-cap"
+              ></button>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="sn-t">
+            <h2 id="sn-t">Notificações</h2>
+            <div class="set">
+              <div class="t">
+                <b id="l-nv">Ocultar valores na tela bloqueada</b
+                ><small>Ex.: "Você atingiu 80% do limite semanal"</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.notifOcultas"
+                aria-labelledby="l-nv"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-al">Alertas de limite</b
+                ><small>Avisos em 50%, 80% e 100%</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.alertas"
+                aria-labelledby="l-al"
+              ></button>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="sd-t">
+            <h2 id="sd-t">Dispositivos conectados</h2>
+            <div id="devs"></div>
+          </section>
+          <section class="card" aria-labelledby="sl-t">
+            <h2 id="sl-t">Atividade da conta</h2>
+            <div id="acts" role="list"></div>
+          </section>
+          <section class="card" aria-labelledby="sp-t">
+            <h2 id="sp-t">Privacidade (LGPD)</h2>
+            <div class="set">
+              <div class="t">
+                <b id="l-an">Analytics anônimo</b
+                ><small>Desativado por padrão</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.analytics"
+                aria-labelledby="l-an"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-mk">Comunicações de marketing</b
+                ><small>Desativado por padrão</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.marketing"
+                aria-labelledby="l-mk"
+              ></button>
+            </div>
+            <div style="display: grid; gap: 10px; margin-top: 10px">
+              <button class="btn2 full" id="exp">
+                <span id="expIc"></span>Exportar todos os meus dados (JSON)
+              </button>
+              <button class="btn2 full danger" id="del">
+                <span id="delIc"></span>Excluir minha conta
+              </button>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ PERFIL ============ -->
+        <section class="view" id="v-perfil" aria-labelledby="h-perf" hidden>
+          <div class="vh">
+            <button
+              class="ib"
+              id="back"
+              aria-label="Voltar para o início"
+            ></button>
+            <h1 id="h-perf" tabindex="-1">Meu perfil</h1>
+          </div>
+          <div class="prof">
+            <div class="ava" id="ava2" aria-hidden="true"></div>
+            <b id="pNome"></b><small id="pMail"></small
+            ><span class="pill" id="pSince"></span>
+          </div>
+          <form id="perfForm" novalidate>
+            <section class="card" aria-labelledby="pd-t">
+              <h2 id="pd-t">Dados pessoais</h2>
+              <div class="fld">
+                <label for="fNome">Nome</label
+                ><input
+                  class="inp"
+                  id="fNome"
+                  autocomplete="name"
+                  maxlength="60"
+                  aria-describedby="eNome"
+                />
+                <div class="err" id="eNome"></div>
+              </div>
+              <div class="fld">
+                <label for="fMail">E-mail</label
+                ><input
+                  class="inp"
+                  id="fMail"
+                  readonly
+                  aria-describedby="hMail"
+                /><small
+                  id="hMail"
+                  style="color: var(--muted); font-size: 12.5px"
+                  >Para trocar o e-mail é preciso confirmar a identidade
+                  (SEG10).</small
+                >
+              </div>
+            </section>
+            <section class="card" aria-labelledby="pf-t">
+              <h2 id="pf-t">Dados financeiros <span>RF03</span></h2>
+              <div class="fld">
+                <label for="fRenda">Renda mensal líquida</label>
+                <div class="amt" id="aRenda">
+                  <span class="num" style="color: var(--muted)">R$</span
+                  ><input
+                    id="fRenda"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    aria-describedby="eRenda"
+                    style="font-size: 20px; height: 48px"
+                  />
+                </div>
+                <div class="err" id="eRenda"></div>
+              </div>
+              <div class="row2">
+                <div class="fld">
+                  <label for="fDia">Dia do pagamento</label
+                  ><select class="inp" id="fDia"></select>
+                </div>
+                <div class="fld">
+                  <label for="fMoeda">Moeda</label
+                  ><select class="inp" id="fMoeda" disabled>
+                    <option>BRL (R$)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="fld">
+                <span id="lFreq">Frequência de recebimento</span>
+                <div
+                  class="seg"
+                  role="radiogroup"
+                  aria-labelledby="lFreq"
+                  id="fFreq"
+                >
+                  <button type="button" role="radio" data-v="mensal">
+                    Mensal</button
+                  ><button type="button" role="radio" data-v="quinzenal">
+                    Quinzenal
+                  </button>
+                </div>
+              </div>
+              <div class="fld">
+                <span id="lFix">Despesas fixas</span>
+                <div id="fFix" role="group" aria-labelledby="lFix"></div>
+                <button type="button" class="btn2 full" id="addFix">
+                  + Adicionar despesa fixa
+                </button>
+                <div class="err" id="eFix"></div>
+              </div>
+              <button class="save" type="submit">Salvar alterações</button>
+            </section>
+          </form>
+          <section class="card" aria-labelledby="pa-t">
+            <h2 id="pa-t">Acessibilidade</h2>
+            <div class="fld">
+              <span id="lFs">Tamanho do texto</span>
+              <div
+                class="seg"
+                role="radiogroup"
+                aria-labelledby="lFs"
+                id="fsSeg"
+              >
+                <button role="radio" data-v="1">Padrão</button
+                ><button role="radio" data-v="1.12">Grande</button
+                ><button role="radio" data-v="1.25">Maior</button>
+              </div>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-hc">Alto contraste</b
+                ><small>Textos e bordas mais fortes, sem desfoque</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.contraste"
+                aria-labelledby="l-hc"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-rm">Reduzir movimento</b
+                ><small>Desliga animações e o efeito de contagem</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.movimento"
+                aria-labelledby="l-rm"
+              ></button>
+            </div>
+            <div class="set">
+              <div class="t">
+                <b id="l-pv">Abrir com Modo Privacidade</b
+                ><small>Valores começam ocultos (R$ ••••)</small>
+              </div>
+              <button
+                class="sw"
+                role="switch"
+                data-k="prefs.privInicio"
+                aria-labelledby="l-pv"
+              ></button>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="pi-t" id="installCard">
+            <h2 id="pi-t">Instalar o aplicativo</h2>
+            <p class="note" style="text-align: left; margin: 0 0 12px" id="installTxt">
+              Instale o FinControl na tela inicial para abrir em tela cheia, como um app.
+            </p>
+            <button class="save" id="installBtn" hidden>Instalar FinControl</button>
+          </section>
+          <button
+            class="btn2 full danger"
+            id="logout"
+            style="margin-bottom: 8px"
+          >
+            <span id="outIc"></span>Sair da conta
+          </button>
+        </section>
+      </main>
+
+      <div class="scrim" id="scrim"></div>
+      <div
+        class="radial"
+        id="radial"
+        role="menu"
+        aria-label="Novo lançamento"
+        inert
+      >
+        <button class="ract r1" role="menuitem" data-a="gasto">
+          <span
+            style="border-color: var(--danger); color: var(--danger)"
+            id="ra1"
+          ></span
+          >Gasto
+        </button>
+        <button class="ract r2" role="menuitem" data-a="receita">
+          <span
+            style="border-color: var(--success); color: var(--success)"
+            id="ra2"
+          ></span
+          >Receita
+        </button>
+        <button class="ract r3" role="menuitem" data-a="transf">
+          <span
+            style="border-color: var(--primary); color: var(--primary)"
+            id="ra3"
+          ></span
+          >Transferência
+        </button>
+      </div>
+      <nav class="tabs" aria-label="Navegação principal" id="tabs"></nav>
+
+      <!-- ===== Gasto ===== -->
+      <form
+        class="sheet"
+        id="sh-gasto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sg-t"
+        novalidate
+        hidden
+      >
+        <div class="shd">
+          <h2 id="sg-t">Registrar gasto</h2>
+          <button type="button" class="ib x" aria-label="Fechar"></button>
+        </div>
+        <p>O limite diário é recalculado na hora (RF13).</p>
+        <div class="fld">
+          <label for="gV">Valor</label>
+          <div class="amt">
+            <span class="num" style="color: var(--muted)">R$</span
+            ><input
+              id="gV"
+              inputmode="decimal"
+              placeholder="0,00"
+              autocomplete="off"
+              aria-describedby="gErr gPrev"
+              data-autofocus
+            />
+          </div>
+        </div>
+        <fieldset class="chips" role="radiogroup" id="gCat">
+          <legend>Categoria</legend>
+        </fieldset>
+        <fieldset class="chips" role="radiogroup" id="gPay">
+          <legend>Forma de pagamento</legend>
+        </fieldset>
+        <div class="fld">
+          <label for="gD">Descrição (opcional)</label
+          ><input class="inp" id="gD" maxlength="60" autocomplete="off" />
+        </div>
+        <div class="prev" id="gPrev" aria-live="polite"></div>
+        <div class="err" id="gErr" role="alert"></div>
+        <button class="save" type="submit">Salvar gasto</button>
+      </form>
+
+      <!-- ===== Receita ===== -->
+      <form
+        class="sheet"
+        id="sh-receita"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sr-t"
+        novalidate
+        hidden
+      >
+        <div class="shd">
+          <h2 id="sr-t">Registrar receita</h2>
+          <button type="button" class="ib x" aria-label="Fechar"></button>
+        </div>
+        <p>
+          Entradas de dinheiro: salário, extras, freelas, 13º e férias (RF07).
+        </p>
+        <div class="fld">
+          <label for="rV">Valor</label>
+          <div class="amt">
+            <span class="num" style="color: var(--muted)">R$</span
+            ><input
+              id="rV"
+              inputmode="decimal"
+              placeholder="0,00"
+              autocomplete="off"
+              aria-describedby="rErr rPrev"
+              data-autofocus
+            />
+          </div>
+        </div>
+        <fieldset class="chips" role="radiogroup" id="rTipo">
+          <legend>Tipo</legend>
+        </fieldset>
+        <div class="row2">
+          <div class="fld">
+            <label for="rData">Data</label
+            ><input class="inp" type="date" id="rData" />
+          </div>
+          <div class="fld">
+            <label for="rConta">Entrar em</label
+            ><select class="inp" id="rConta"></select>
+          </div>
+        </div>
+        <div class="fld">
+          <label for="rD">Descrição (opcional)</label
+          ><input class="inp" id="rD" maxlength="60" autocomplete="off" />
+        </div>
+        <div class="set">
+          <div class="t">
+            <b id="l-rrec">Repetir todo mês</b
+            ><small>Recorrência mensal no mesmo dia (RF08)</small>
+          </div>
+          <button
+            type="button"
+            class="sw"
+            role="switch"
+            id="rRec"
+            aria-checked="false"
+            aria-labelledby="l-rrec"
+          ></button>
+        </div>
+        <div class="set">
+          <div class="t">
+            <b id="l-rfo">Fora do orçamento</b
+            ><small>Não aumenta os limites de gasto (RN06)</small>
+          </div>
+          <button
+            type="button"
+            class="sw"
+            role="switch"
+            id="rFora"
+            aria-checked="false"
+            aria-labelledby="l-rfo"
+          ></button>
+        </div>
+        <div class="prev" id="rPrev" aria-live="polite"></div>
+        <div class="err" id="rErr" role="alert"></div>
+        <button class="save" type="submit">Salvar receita</button>
+      </form>
+
+      <!-- ===== Transferência ===== -->
+      <form
+        class="sheet"
+        id="sh-transf"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="st-t"
+        novalidate
+        hidden
+      >
+        <div class="shd">
+          <h2 id="st-t">Transferir entre contas</h2>
+          <button type="button" class="ib x" aria-label="Fechar"></button>
+        </div>
+        <p>Movimente dinheiro entre suas próprias contas. Não é um gasto.</p>
+        <div class="fld">
+          <label for="tV">Valor</label>
+          <div class="amt">
+            <span class="num" style="color: var(--muted)">R$</span
+            ><input
+              id="tV"
+              inputmode="decimal"
+              placeholder="0,00"
+              autocomplete="off"
+              aria-describedby="tErr tPrev"
+              data-autofocus
+            />
+          </div>
+        </div>
+        <div class="fld">
+          <label for="tDe">De</label
+          ><select class="inp" id="tDe"></select>
+        </div>
+        <div style="display: flex; justify-content: center; margin: -4px 0 4px">
+          <button
+            type="button"
+            class="ib"
+            id="tSwap"
+            aria-label="Inverter origem e destino"
+          ></button>
+        </div>
+        <div class="fld">
+          <label for="tPara">Para</label
+          ><select class="inp" id="tPara"></select>
+        </div>
+        <div class="fld">
+          <label for="tD">Descrição (opcional)</label
+          ><input class="inp" id="tD" maxlength="60" autocomplete="off" />
+        </div>
+        <div class="prev" id="tPrev" aria-live="polite"></div>
+        <div class="err" id="tErr" role="alert"></div>
+        <button class="save" type="submit">Confirmar transferência</button>
+      </form>
+
+      <!-- ===== Confirmação / reautenticação ===== -->
+      <div
+        class="modal"
+        id="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="m-t"
+        aria-describedby="m-d"
+        hidden
+      >
+        <h2 id="m-t"></h2>
+        <p id="m-d"></p>
+        <div class="fld" id="m-f" hidden>
+          <label for="m-in" id="m-l"></label
+          ><input
+            class="inp"
+            id="m-in"
+            autocomplete="off"
+            aria-describedby="m-err"
+          />
+          <div class="err" id="m-err" role="alert"></div>
+        </div>
+        <div class="mbtns">
+          <button class="btn2" id="m-no">Cancelar</button
+          ><button class="save" id="m-ok"></button>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="../js/dashboard.js"></script>
+  </body>
+</html>
